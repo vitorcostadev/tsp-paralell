@@ -30,11 +30,11 @@ double calculate_speedup(double sequential_time, double parallel_time);
 double calculate_efficiency(double speedup, int processor_count);
 
 /**
- * @brief Prints city coordinates and the Euclidean distance matrix.
- * @param distance Distance data containing coordinates and matrix.
- * @param _N Number of cities.
+ * @brief Prints city coordinates and the Euclidean CityData matrix.
+ * @param CityData CityData data containing coordinates and matrix.
+ * @param cityCount Number of cities.
  */
-void print_matrix(Distance *distance, unsigned _N);
+void print_matrix(CityData *cityData, unsigned cityCount);
 
 /**
  * @brief Prints the cost, route, and execution time of a TSP result.
@@ -42,35 +42,35 @@ void print_matrix(Distance *distance, unsigned _N);
  * @param best_cost Cost of the best route.
  * @param best_route Best route found.
  * @param execution_time Execution time in seconds.
- * @param _N Number of cities.
+ * @param cityCount Number of cities.
  */
 void print_result(
     const char *title,
     double best_cost,
     int best_route[],
     double execution_time,
-    unsigned _N);
+    unsigned cityCount);
 
 /**
  * @brief Exports a route to a CSV file.
  * @param route Route to export.
  * @param filename Destination CSV path.
- * @param _N Number of cities.
+ * @param cityCount Number of cities.
  */
-void export_route(const int route[], const char *filename, unsigned _N);
+void export_route(const int route[], const char *filename, unsigned cityCount);
 
 /**
  * @brief Exports city coordinates to the output CSV file.
- * @param distance Distance data containing the coordinates.
- * @param _N Number of cities.
+ * @param CityData CityData data containing the coordinates.
+ * @param cityCount Number of cities.
  */
-void export_coordinates(Distance *distance, unsigned _N);
+void export_coordinates(CityData *cityData, unsigned cityCount);
 
 /**
- * @brief Exports the Euclidean distance matrix to a CSV file.
- * @param distance Distance data containing the distance matrix.
- * @param _N Number of cities.
+ * @brief Exports the Euclidean CityData matrix to a CSV file.
+ * @param CityData CityData data containing the CityData matrix.
+ * @param cityCount Number of cities.
  */
-void export_distances(Distance *distance, unsigned _N);
+void export_cityDatas(CityData *cityData, unsigned cityCount);
 
 #endif

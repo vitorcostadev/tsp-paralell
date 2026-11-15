@@ -4,70 +4,80 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-typedef struct __distance {
-    float **coordinates;
-    float **eu_distances;
-    unsigned city_count;
-} Distance;
+#define INITIAL_CAPACITY 13
+
+typedef struct coordinate
+{
+    float x;
+    float y;
+} Coordinate;
 
 /**
- * @brief Allocates the coordinate and distance matrices.
- * @param distance Distance object to initialize.
- * @param _N Number of cities.
- * @note On allocation failure, both matrix pointers are left as NULL.
+ * A dynamic vector that contains the coordinates and the distance matrix.
  */
-void alloc_coordinates(Distance *distance, unsigned _N);
+typedef struct city_data
+{
+    Coordinate *coordinates; // The coordinates of the cities.
+    float *distances; // The distances between all cities.
+
+    size_t size;
+    size_t capacity;
+} CityData;
 
 /**
- * @brief Creates and initializes a distance object with random coordinates.
- * @param _N Number of cities.
- * @return Initialized Distance, or NULL on allocation failure.
+ * Initializes an empty CityData structure.
+ * @return A pointer to the allocated CityData structure.
+ * @note Returns NULL if memory allocation fails.
  */
-Distance *dcreate(unsigned _N);
+CityData *create(void);
 
 /**
- * @brief Generates the Euclidean distance matrix.
- * @param distance Distance object containing the coordinates and output matrix.
- * @param _N Number of cities.
- * @note The distance object and both matrices must be initialized before calling.
+ * Adds a new coordinate to the city data.
+ * @param data The city data that receives the coordinate.
+ * @param coordinate The coordinate to add.
+ * @return true if the coordinate was added; false if an error occurred.
  */
-void dgenerate_euclidian_distances(Distance *distance, unsigned _N);
+bool add(CityData *data, Coordinate *coordinate);
 
 /**
- * @brief Calculates the closed-tour cost of a route.
- * @param distance Distance object containing the distance matrix.
- * @param route Route containing one city index per position.
- * @param _N Number of cities in the route.
- * @return The sum of consecutive distances, including the return to city zero.
+ * Removes a coordinate from the city data.
+ * @param data The city data from which to remove the coordinate.
+ * @param index The index of the coordinate to remove.
+ * @return true if the coordinate was removed; false if an error occurred.
  */
-double dcalculate_cost(Distance *distance, int route[], unsigned _N);
+bool rm(CityData *data, size_t index);
 
 /**
- * @brief Generates route permutations and updates the best route found.
- * @param distance Distance object containing the distance matrix.
- * @param position Current position to fill in route.
- * @param route Mutable route under construction.
- * @param visited Boolean array marking cities already used.
- * @param best_cost Pointer to the best cost found so far.
- * @param best_route Output array for the best route.
- * @param _N Number of cities.
- * @return The number of complete routes evaluated.
- * @note The caller must initialize the fixed prefix of route and visited.
+ * Generates the Euclidean distance matrix for the stored coordinates.
+ * @param data The city data for which to generate distances.
+ * @return true if the distances were generated; false if an error occurred.
  */
-size_t dgenerate_permutations(
-    Distance *distance,
-    int position,
-    int route[],
-    bool visited[],
-    double *best_cost,
-    int best_route[],
-    unsigned _N
-);
+bool generateEuclidianDistances(CityData *data);
 
 /**
- * @brief Releases a Distance object and its matrices.
- * @param distance Distance object to release.
+ * Calculates the total cost of a route, including the return to its starting city.
+ * @param data The city data containing the distance matrix.
+ * @param route An array of city indices in visit order.
+ * @return The total route cost, or 0.0 if the data is invalid or empty.
  */
-void ddestroy(Distance *distance);
+double calculateCost(CityData *data, int route[]);
+
+/**
+ * Evaluates all permutations of the cities and updates the best route found.
+ * @param data The city data containing the distance matrix.
+ * @param position The position currently being filled in the route.
+ * @param route The route currently being generated.
+ * @param visited An array indicating which cities are already in the route.
+ * @param bestCost A pointer to the lowest route cost found so far.
+ * @param bestRoute An array that receives the best route found.
+ * @return The number of routes evaluated.
+ */
+size_t generatePermutations(CityData *data, int position, int route[], bool visited[], double *bestCost, int bestRoute[]);
+
+/**
+ * Releases all memory associated with a CityData structure.
+ * @param data The city data to destroy.
+ */
+void destroy(CityData *data);
 
 #endif

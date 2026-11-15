@@ -15,13 +15,21 @@ set(TSP_SOURCES
 )
 
 add_executable(tsp main.c ${TSP_SOURCES})
+target_include_directories(tsp PRIVATE headers)
 target_compile_options(tsp PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(tsp PRIVATE Threads::Threads m)
 
-add_executable(tsp_test tests/test_tsp.c ${TSP_SOURCES})
-target_compile_definitions(tsp_test PRIVATE N=5)
-target_compile_options(tsp_test PRIVATE -Wall -Wextra -Wpedantic)
-target_link_libraries(tsp_test PRIVATE Threads::Threads m)
-
 enable_testing()
-add_test(NAME tsp_test COMMAND tsp_test)
+
+function(add_tsp_test target source)
+    add_executable(${target} ${source} ${TSP_SOURCES})
+    target_include_directories(${target} PRIVATE headers)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(${target} PRIVATE Threads::Threads m)
+    add_test(NAME ${target} COMMAND ${target})
+endfunction()
+
+add_tsp_test(tsp_test_distance tests/integration/distance.c)
+add_tsp_test(tsp_test_result tests/integration/result.c)
+add_tsp_test(tsp_test_thread tests/integration/thread.c)
+add_tsp_test(tsp_test_utils tests/integration/utils.c)

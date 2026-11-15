@@ -1,5 +1,4 @@
-#include "../headers/thread.h"
-#include "../headers/result.h"
+#define _POSIX_C_SOURCE 200809L
 
 #include <float.h>
 #include <stdlib.h>
@@ -8,158 +7,176 @@
 #include <string.h>
 #include <time.h>
 
-ThreadData *td_create(void *arg, unsigned _N){
-    ThreadData *data = (ThreadData *)arg;
-    data->best_route = NULL;
-    data->best_route = malloc(_N * sizeof(int));
+#include "../headers/thread.h"
+#include "../headers/result.h"
 
-    return data->best_route != NULL ? data : NULL;
+ThreadData *thread_create(void *arg)
+{
+    if(arg == NULL) return NULL;
+
+    ThreadData *data = (ThreadData *) arg;
+    if(data->cityData == NULL) return NULL;
+
+    data->info.bestRoute = malloc(data->cityData->size * sizeof(int));
+
+    if(data->info.bestRoute == NULL) return NULL;
+
+    return data;
 }
 
-void *thread_tsp(void *arg)
+void *threadTsp(void *arg)
 {
-    ThreadData *data = (ThreadData *)arg;
-    data->routes_evaluated = 0;
+    if(arg == NULL) return NULL;
+
+    ThreadData *data = (ThreadData *) arg;
     data->completed = false;
-    data = td_create(data, data->city_count);
+    data->info.routesEvaluated = 0;
+    data = thread_create(data);
 
-    if(data != NULL){
-        int route[data->city_count];
-        bool *visited = calloc(data->city_count, sizeof(*visited));
-        if (visited == NULL) {
-            free(data->best_route);
-            data->best_route = NULL;
-            return NULL;
-        }
+    if(data == NULL) return NULL;
+    
+    int route[data->cityData->size];
+    bool *visited = calloc(data->cityData->size, sizeof(*visited));
 
-        for (unsigned initial_city = data->first_city;
-            initial_city < data->end_city;
-            initial_city++) {
-            memset(visited, 0, data->city_count * sizeof(*visited));
-            route[0] = 0;
-            visited[0] = true;
-
-            route[1] = initial_city;
-            visited[initial_city] = true;
-
-            data->routes_evaluated += dgenerate_permutations(
-                data->distance,
-                2,
-                route,
-                visited,
-                &data->best_cost,
-                data->best_route,
-                data->city_count
-            );
-        }
-
-        free(visited);
-        data->completed = true;
+    if(visited == NULL){
+        free(data->info.bestRoute);
+        return NULL;
     }
+    
+    for(size_t i = data->info.firstCity;
+        i < data->info.finalCity;
+        i++)
+    {
+        memset(visited, 0, data->cityData->size * sizeof(*visited));
+        route[0] = 0;
+        visited[0] = true;
+
+        route[1] = i;
+        visited[i] = true;
+
+        data->info.routesEvaluated += generatePermutations(
+            data->cityData,
+            2,
+            route,
+            visited,
+            &data->info.bestCost,
+            data->info.bestRoute
+        );
+    }
+
+    free(visited);
+    data->completed = true;
     return NULL;
 }
 
-size_t run_sequential_tsp(Distance *distance, TSPSequentialResult *sr)
+size_t runSequential(CityData *data, TSPSequentialResult *sequential)
 {
-    clock_gettime(CLOCK_MONOTONIC, &sr->start);
+    if(data == NULL || sequential == NULL) return 0;
+    if(data->coordinates == NULL || data->distances == NULL) return 0;
 
-    size_t result = dgenerate_permutations(
-        distance,
+    clock_gettime(CLOCK_MONOTONIC, &sequential->start);
+
+    size_t result = generatePermutations(
+        data,
         1,
-        sr->sroute,
-        sr->svisited,
-        &sr->sbest_cost,
-        sr->sbest_route,
-        sr->city_count
+        sequential->route, 
+        sequential->visited, 
+        &sequential->bestCost, 
+        sequential->bestRoute 
     );
 
-    clock_gettime(CLOCK_MONOTONIC, &sr->end);
-
+    clock_gettime(CLOCK_MONOTONIC, &sequential->end); 
     return result;
 }
 
-size_t run_paralell_tsp(Distance *distance, TSPParallelResult *pr, unsigned _N)
+size_t runParallel(CityData *data, TSPParallelResult *parallel)
 {
-    for (unsigned i = 0; i < pr->thread_count; i++) {
-        pr->threads_data[i].distance = distance;
+    if(data == NULL || parallel == NULL) return 0;
+
+    for(size_t i = 0; i < parallel->threadsCount; i++) 
+    {
+        parallel->threadsData[i].cityData = data;
     }
 
-    clock_gettime(CLOCK_MONOTONIC, &pr->start);
+    clock_gettime(CLOCK_MONOTONIC, &parallel->start);
+    size_t createdThreads = 0;
+    size_t totalRoutes = 0;
 
-    int created_threads = 0;
-    size_t total_routes = 0;
-
-    for (unsigned i = 0; i < pr->thread_count; i++) {
+    for(size_t i = 0; i < parallel->threadsCount; i++) 
+    {
         int result = pthread_create(
-            &pr->threads[i],
+            &parallel->threads[i], 
             NULL,
-            thread_tsp,
-            &pr->threads_data[i]
+            threadTsp,
+            &parallel->threadsData[i]
         );
 
-        if (result != 0) {
-            fprintf(stderr,
-                    "Erro ao criar thread: %d\n",
-                    result);
+        if(result != 0)
+        {
+            fprintf(stderr, "Error while trying to create thread %d\n", result);
 
-            for (int j = 0; j < created_threads; j++) {
-                pthread_join(pr->threads[j], NULL);
+            for(size_t j = 0; j < createdThreads; j++)
+            {
+                pthread_join(parallel->threads[j], NULL); 
             }
 
-            clock_gettime(CLOCK_MONOTONIC, &pr->end);
+            clock_gettime(CLOCK_MONOTONIC, &parallel->end); 
             return SIZE_MAX;
         }
 
-        created_threads++;
+        createdThreads++;
+
     }
 
-    double parallel_best_cost = DBL_MAX;
-    int parallel_best_route[_N];
+    double bestCost = DBL_MAX;
+    int bestRoute[data->size];
 
+    for(size_t i = 0; i < parallel->threadsCount; i++)
+    {
+        int result = pthread_join(parallel->threads[i], NULL);
 
-    for (unsigned i = 0; i < pr->thread_count; i++) {
-        int result = pthread_join(pr->threads[i], NULL);
-        if (result != 0) {
-            fprintf(stderr,
-                    "Erro ao aguardar thread: %d\n",
-                    result);
-            clock_gettime(CLOCK_MONOTONIC, &pr->end);
+        if(result != 0)
+        {
+            fprintf(stderr, "Error while awaiting the thread %d\n", result);
+            clock_gettime(CLOCK_MONOTONIC, &parallel->end);
             return SIZE_MAX;
         }
 
-        if (!pr->threads_data[i].completed) {
-            fprintf(stderr,
-                    "Thread %u nao concluiu o processamento.\n",
-                    i);
-            clock_gettime(CLOCK_MONOTONIC, &pr->end);
+        if(!parallel->threadsData[i].completed)
+        {
+            fprintf(stderr, "Thread %zu did not complete its process.\n", i);
+            clock_gettime(CLOCK_MONOTONIC, &parallel->end);
+
             return SIZE_MAX;
         }
 
-        total_routes += pr->threads_data[i].routes_evaluated;
+        totalRoutes += parallel->threadsData[i].info.routesEvaluated;
 
-        if (pr->threads_data[i].best_cost < parallel_best_cost) {
-            parallel_best_cost = pr->threads_data[i].best_cost;
+        if (parallel->threadsData[i].info.bestCost < bestCost) {
+            bestCost = parallel->threadsData[i].info.bestCost;
 
-            for (unsigned j = 0; j < _N; j++) {
-                parallel_best_route[j] =
-                    pr->threads_data[i].best_route[j];
+            for (size_t j = 0; j < data->size; j++) {
+                bestRoute[j] =
+                    parallel->threadsData[i].info.bestRoute[j];
             }
         }
     }
 
-    pr->pbest_cost = parallel_best_cost;
-    for (unsigned j = 0; j < _N; j++) {
-        pr->pbest_route[j] = parallel_best_route[j];
+    parallel->bestCost = bestCost;
+    for (size_t j = 0; j < data->size; j++) {
+        parallel->bestRoute[j] = bestRoute[j];
     }
 
-    clock_gettime(CLOCK_MONOTONIC, &pr->end);
+    clock_gettime(CLOCK_MONOTONIC, &parallel->end);
 
-    return total_routes;
+    return totalRoutes;
 }
 
-void td_destroy(ThreadData *data){
-    if (data != NULL) {
-        free(data->best_route);
-        free(data);
-    }
+void td_destroy(ThreadData *data)
+{
+    if(data == NULL) return;
+
+    destroy(data->cityData);
+    free(data->info.bestRoute);
+    free(data);
 }

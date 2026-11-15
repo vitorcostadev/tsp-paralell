@@ -1,101 +1,115 @@
-#include <float.h>
-#include <string.h>
-#include <stdlib.h>
-
 #include "../headers/result.h"
 
-TSPSequentialResult *tsps_init(unsigned _N)
-{
-    TSPSequentialResult *tsps = malloc(sizeof(TSPSequentialResult));
-    if(tsps != NULL){
-    
-        tsps->sbest_cost = DBL_MAX;
-        tsps->city_count = _N;
-        tsps->sbest_route = malloc(_N * sizeof(int));
-        tsps->sroute = calloc(_N, sizeof(int));
-        tsps->svisited = calloc(_N, sizeof(bool));
-        if (tsps->sbest_route == NULL || tsps->sroute == NULL ||
-            tsps->svisited == NULL) {
-            tsps_destroy(tsps);
-            return NULL;
-        }
-        tsps->sroute[0] = 0;
-        tsps->svisited[0] = true;
-    }
+#include <float.h>
+#include <stdlib.h>
 
-    return tsps;
-}
-
-TSPParallelResult *tspp_init(unsigned _N, unsigned thread_count)
+TSPSequentialResult *tsps_init(size_t cityCount)
 {
-    if (thread_count == 0) {
+    TSPSequentialResult *seq = malloc(sizeof(TSPSequentialResult));
+
+    if(seq == NULL) return NULL;
+
+    seq->bestCost = DBL_MAX;
+    seq->bestRoute = malloc(cityCount * sizeof(int));
+    if(seq->bestRoute == NULL) {
+        free(seq);
         return NULL;
     }
 
-    TSPParallelResult *tspp = malloc(sizeof(TSPParallelResult));
 
-    if(tspp != NULL)
-    {
-        tspp->pbest_cost = DBL_MAX;
-        tspp->city_count = _N;
-        unsigned city_count = _N > 0 ? _N - 1 : 0;
-        tspp->thread_count = thread_count < city_count
-            ? thread_count
-            : city_count;
-        tspp->pbest_route = malloc(_N * sizeof(int));
-        tspp->threads = malloc(tspp->thread_count * sizeof(pthread_t));
-        tspp->threads_data = malloc(tspp->thread_count * sizeof(ThreadData));
-
-        if (tspp->pbest_route == NULL || tspp->threads == NULL ||
-            tspp->threads_data == NULL) {
-            tspp_destroy(tspp);
-            return NULL;
-        }
-
-        for(unsigned i = 0; i < tspp->thread_count; i++){
-            tspp->threads_data[i].first_city =
-                1 + (i * city_count) / tspp->thread_count;
-            tspp->threads_data[i].end_city =
-                1 + ((i + 1) * city_count) / tspp->thread_count;
-            tspp->threads_data[i].distance = NULL;
-            tspp->threads_data[i].best_cost = DBL_MAX;
-            tspp->threads_data[i].city_count = _N;
-            tspp->threads_data[i].completed = false;
-        }
+    seq->route = calloc(cityCount, sizeof(int));
+    if(seq->route == NULL) {
+        free(seq->bestRoute);
+        free(seq);
+        return NULL;
     }
 
-    return tspp;
+    seq->visited = calloc(cityCount, sizeof(bool));
+    if(seq->visited == NULL) {
+        free(seq->route);
+        free(seq->bestRoute);
+        free(seq);
+        return NULL;
+    }
+
+    seq->route[0] = 0;
+    seq->visited[0] = true;
+
+    return seq;
+}
+
+TSPParallelResult *tspp_init(size_t cityCount, size_t threadCount)
+{
+    if(threadCount == 0) return NULL;
+
+    TSPParallelResult *par = malloc(sizeof(TSPParallelResult));
+
+    if(par == NULL) return NULL;
+
+    par->bestCost = DBL_MAX;
+    par->threadsCount = threadCount < (cityCount > 0 ? cityCount - 1 : 0)
+        ? threadCount
+        : (cityCount > 0 ? cityCount - 1 : 0);
+    par->bestRoute = malloc(cityCount * sizeof(int));
+    if(par->bestRoute == NULL) {
+        free(par);
+        return NULL; 
+    }
+    par->threads = malloc(par->threadsCount * sizeof(pthread_t));
+    if(par->threads == NULL) {
+        free(par->bestRoute);
+        free(par);
+        return NULL;
+    }
+
+    par->threadsData = malloc(par->threadsCount * sizeof(ThreadData));
+    if(par->threadsData == NULL) {
+        free(par->threads);
+        free(par->bestRoute);
+        free(par);
+        return NULL;
+    }
+
+    for(size_t i = 0; i < par->threadsCount; i++)
+    {
+        par->threadsData[i].info.firstCity =
+            1 + (i * (cityCount > 0 ? cityCount - 1 : 0)) / par->threadsCount;
+        par->threadsData[i].info.finalCity =
+            1 + ((i + 1) * (cityCount > 0 ? cityCount - 1 : 0)) / par->threadsCount;
+        par->threadsData[i].cityData = NULL;
+        par->threadsData[i].info.bestCost = DBL_MAX;
+        par->threadsData[i].info.bestRoute = NULL;
+        par->threadsData[i].completed = false;
+    }
+
+    return par;
 }
 
 void tsps_destroy(TSPSequentialResult *result)
 {
     if(result != NULL){
-        free(result->sroute);
-        free(result->sbest_route);
-        free(result->svisited);
+        free(result->bestRoute);
+        free(result->route);
+        free(result->visited);
         free(result);
     }
-
 }
 
 void tspp_destroy(TSPParallelResult *result)
 {
-    if(result != NULL)
-    {
-        if (result->threads_data != NULL) {
-            for (unsigned i = 0; i < result->thread_count; i++) {
-                free(result->threads_data[i].best_route);
-            }
+    if(result != NULL){
+        for(size_t i = 0; i < result->threadsCount; i++) {
+            free(result->threadsData[i].info.bestRoute);
         }
+        free(result->bestRoute);
         free(result->threads);
-        free(result->threads_data);
-        free(result->pbest_route);
-
+        free(result->threadsData);
         free(result);
     }
 }
 
-void destroy(TSPSequentialResult *seq, TSPParallelResult *par){
+void rdestroy(TSPSequentialResult *seq, TSPParallelResult *par)
+{
     tsps_destroy(seq);
     tspp_destroy(par);
 }

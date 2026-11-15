@@ -2,62 +2,70 @@
 #define RESULT_H
 
 #include <stdbool.h>
-#include <pthread.h>
 #include <time.h>
 #include "thread.h"
 
-struct __tsp_sequential {
+/**
+ * Stores the state and result of a sequential TSP search.
+ */
+typedef struct sequential_result
+{
     struct timespec start, end;
-    double sbest_cost;
-    int *sbest_route;
-    int *sroute;
-    bool *svisited;
-    unsigned city_count;
-};
 
-struct __tsp_paralell {
+    double bestCost;
+    int *bestRoute, *route;
+    bool *visited;
+
+} TSPSequentialResult;
+
+/**
+ * Stores the state and result of a parallel TSP search.
+ */
+typedef struct parallel_result
+{
+    struct timespec start, end;
     pthread_t *threads;
-    ThreadData *threads_data;
-    struct timespec start, end;
-    double pbest_cost;
-    int *pbest_route;
-    unsigned city_count;
-    unsigned thread_count;
-};
+    ThreadData *threadsData;
+
+    double bestCost;
+    int *bestRoute;
+    size_t threadsCount;
+
+} TSPParallelResult;
 
 /**
- * @brief Creates a sequential TSP result object.
- * @param _N Number of cities.
- * @return Initialized result, or NULL on allocation failure.
+ * Allocates and initializes a sequential search result.
+ * @param cityCount The number of cities in the route.
+ * @return A pointer to the initialized result, or NULL if allocation fails.
  */
-TSPSequentialResult *tsps_init(unsigned _N);
+TSPSequentialResult *tsps_init(size_t cityCount);
 
 /**
- * @brief Creates a parallel TSP result object.
- * @param _N Number of cities.
- * @param thread_count Requested number of worker threads.
- * @return Initialized result, or NULL if thread_count is zero or allocation fails.
- * @note The effective thread count is capped at _N - 1.
+ * Allocates and initializes a parallel search result.
+ * @param cityCount The number of cities in the route.
+ * @param threadCount The requested number of worker threads.
+ * @return A pointer to the initialized result, or NULL if threadCount is zero
+ *         or allocation fails.
  */
-TSPParallelResult *tspp_init(unsigned _N, unsigned thread_count);
+TSPParallelResult *tspp_init(size_t cityCount, size_t threadCount);
 
 /**
- * @brief Releases a sequential TSP result and its buffers.
- * @param result Result object to release; NULL is accepted.
+ * Releases a sequential search result and its owned memory.
+ * @param result The sequential result to destroy.
  */
 void tsps_destroy(TSPSequentialResult *result);
 
 /**
- * @brief Releases a parallel TSP result and its thread buffers.
- * @param result Result object to release.
+ * Releases a parallel search result, its worker data, and owned memory.
+ * @param result The parallel result to destroy.
  */
 void tspp_destroy(TSPParallelResult *result);
 
 /**
- * @brief Releases both sequential and parallel result objects.
- * @param seq Sequential result.
- * @param par Parallel result.
+ * Releases both sequential and parallel search results.
+ * @param seq The sequential result to destroy.
+ * @param par The parallel result to destroy.
  */
-void destroy(TSPSequentialResult *seq, TSPParallelResult *par);
+void rdestroy(TSPSequentialResult *seq, TSPParallelResult *par);
 
 #endif

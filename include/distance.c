@@ -1,176 +1,234 @@
+#include <stdio.h>
+#include <stdbool.h>
 #include <stdlib.h>
-#include <string.h>
 #include <math.h>
+#include <string.h>
 
 #include "../headers/distance.h"
 
-void dgenerate_euclidian_distances(Distance *distance, unsigned _N)
+/**
+ * Initialize the struct and return the pointer.
+ * @return The created pointer or NULL, if the allocation has failed.
+ */
+CityData *create(void)
 {
-    if(distance == NULL) return;
+    CityData *city = malloc(sizeof(CityData));
 
-    for(unsigned i = 0; i < _N; i++)
+    if (city == NULL) return NULL;
+
+    city->size = 0;
+    city->capacity = INITIAL_CAPACITY;
+    city->coordinates = NULL;
+    city->distances = NULL;
+
+    city->coordinates =
+        malloc(city->capacity * sizeof(Coordinate));
+
+    city->distances =
+        malloc(city->capacity * city->capacity * sizeof(float));
+
+    if (city->coordinates == NULL || city->distances == NULL)
     {
-        for(unsigned j = 0; j < _N; j++)
+        free(city->coordinates);
+        free(city->distances);
+        free(city);
+        return NULL;
+    }
+
+    return city;
+}
+
+bool resize(CityData *data, size_t new_capacity)
+{
+    if (data == NULL) return false;
+    if (new_capacity <= data->capacity) return true;
+
+    Coordinate *new_coordinates =
+        malloc(new_capacity * sizeof(Coordinate));
+
+    if (new_coordinates == NULL) return false;
+
+    float *new_distances =
+        malloc(new_capacity * new_capacity * sizeof(float));
+
+    if (new_distances == NULL)
+    {
+        free(new_coordinates);
+        return false;
+    }
+
+    memcpy(new_coordinates,
+           data->coordinates,
+           data->size * sizeof(Coordinate));
+
+    for (size_t i = 0; i < data->size; i++)
+    {
+        memcpy(
+            new_distances + i * new_capacity,
+            data->distances + i * data->capacity,
+            data->size * sizeof(float)
+        );
+    }
+
+    free(data->coordinates);
+    free(data->distances);
+
+    data->coordinates = new_coordinates;
+    data->distances = new_distances;
+    data->capacity = new_capacity;
+
+    return true;
+}
+
+bool add(CityData *data, Coordinate *coordinate)
+{
+    if (data == NULL || coordinate == NULL) return false;
+    if (data->coordinates == NULL || data->distances == NULL) return false;
+
+    if (data->size == data->capacity){
+        if(!resize(data, data->capacity * 2)) return false;
+    }
+
+    data->coordinates[data->size] = *coordinate;
+
+    data->size++;
+
+    return true;
+}
+
+bool rm(CityData *data, size_t index)
+{
+    if (data == NULL) return false;
+    if (data->coordinates == NULL || data->distances == NULL) return false;
+    if (data->size == 0 || index >= data->size) return false;
+
+    size_t old_size = data->size;
+
+    for (size_t i = index; i < old_size - 1; i++)
+    {
+        data->coordinates[i] = data->coordinates[i + 1];
+    }
+
+    for (size_t i = index; i < old_size - 1; i++)
+    {
+        for (size_t j = 0; j < old_size; j++)
         {
-            if(i == j){
-                distance->eu_distances[i][j] = 0.0f;
+            data->distances[i * data->capacity + j] =
+                data->distances[(i + 1) * data->capacity + j];
+        }
+    }
+
+    for (size_t i = 0; i < old_size - 1; i++)
+    {
+        for (size_t j = index; j < old_size - 1; j++)
+        {
+            data->distances[i * data->capacity + j] =
+                data->distances[i * data->capacity + j + 1];
+        }
+    }
+
+    data->size--;
+
+    return true;
+}
+
+bool generateEuclidianDistances(CityData *data)
+{
+    if (data == NULL) return false;
+    if (data->coordinates == NULL || data->distances == NULL) return false;
+
+    for (size_t i = 0; i < data->size; i++)
+    {
+        for (size_t j = 0; j < data->size; j++)
+        {
+            if (i == j)
+            {
+                data->distances[i * data->capacity + j] = 0.0f;
                 continue;
             }
 
-            float x1 = distance->coordinates[i][0];
-            float y1 = distance->coordinates[i][1];
+            float diffX = data->coordinates[i].x - data->coordinates[j].x;
+            float diffY = data->coordinates[i].y - data->coordinates[j].y;
 
-            float x2 = distance->coordinates[j][0];
-            float y2 = distance->coordinates[j][1];
-
-            float diffX = x1 - x2, diffY = y1 - y2;
-            float dist = sqrtf((diffX * diffX) + (diffY * diffY));
-
-            distance->eu_distances[i][j] = dist;
-
+            data->distances[i * data->capacity + j] =
+                sqrtf(diffX * diffX + diffY * diffY);
         }
     }
+
+    return true;
 }
 
-void alloc_coordinates(Distance *distance, unsigned _N)
+double calculateCost(CityData *data, int route[])
 {
-    distance->coordinates = NULL;
-    distance->eu_distances = NULL;
+    if(data == NULL) return 0.0;
+    if(data->distances == NULL) return 0.0;
+    if(data->size == 0) return 0.0;
 
-    distance->coordinates = malloc(_N * sizeof(float *));
-    float *_ = malloc(_N * _N * sizeof(float));
+    double cost = 0.0;
 
-    if (distance->coordinates == NULL || _ == NULL) {
-        free(distance->coordinates);
-        free(_);
-        distance->coordinates = NULL;
-        return;
-    }
-
-    for(unsigned i = 0; i < _N; i++){
-        distance->coordinates[i] = &_[i * _N];
-    }
-
-    distance->eu_distances = malloc(_N * sizeof(float *));
-    float *__ = malloc(_N * _N * sizeof(float));
-
-    if (distance->eu_distances == NULL || __ == NULL) {
-        free(distance->eu_distances);
-        free(__);
-        free(_);
-        free(distance->coordinates);
-        distance->coordinates = NULL;
-        distance->eu_distances = NULL;
-        return;
-    }
-
-    for(unsigned i = 0; i<_N; i++)
+    for(size_t i = 0; i + 1 < data->size; i++)
     {
-        distance->eu_distances[i] = &__[i * _N];
+        cost += data->distances[route[i] * data->capacity + route[i + 1]];
     }
-}
-Distance* dcreate(unsigned _N)
-{
-    Distance *distance = malloc(sizeof(Distance));
-    if(distance != NULL){
-
-        distance->city_count = _N;
-        alloc_coordinates(distance, _N);
-        if (distance->coordinates == NULL || distance->eu_distances == NULL) {
-            ddestroy(distance);
-            return NULL;
-        }
-
-        for(unsigned i = 0; i<_N; i++)
-        {
-            distance->coordinates[i][0] = (rand() % 10000) / 100.0f;
-            distance->coordinates[i][1] = (rand() % 10000) / 100.0f;
-        }
-
-        dgenerate_euclidian_distances(distance, _N);
-    }
-
-    return distance;
-}
-
-double dcalculate_cost(Distance *distance, int route[], unsigned _N)
-{
-    double cost = 0.00;
-    for(unsigned i = 0; i + 1 < _N; i++)
-    {
-        cost += distance->eu_distances[route[i]][route[i + 1]];
-    }
-
-    cost += distance->eu_distances[route[_N - 1]][route[0]];
+    cost += data->distances[route[data->size - 1] * data->capacity + route[0]];
     return cost;
 }
 
-size_t dgenerate_permutations(
-    Distance *distance, 
+size_t generatePermutations(
+    CityData *data, 
     int position, 
-    int route[],
+    int route[], 
     bool visited[],
-    double *best_cost,
-    int best_route[],
-    unsigned _N
-){
-    if(position == (int)_N){
-        double actually_cost = dcalculate_cost(distance, route, _N);
+    double *bestCost, 
+    int bestRoute[])
+{
+    if(position == (int) data->size)
+    {
+        double actuallyCost = calculateCost(data, route);
 
-        if(actually_cost < *best_cost){
-            *best_cost = actually_cost;
+        if(actuallyCost < *bestCost)
+        {
+            *bestCost = actuallyCost;
 
-            for(unsigned i = 0; i < _N; i++){
-                best_route[i] = route[i];
+            for(size_t i = 0; i < data->size; i++)
+            {
+                bestRoute[i] = route[i];
             }
         }
 
         return 1;
     }
 
-    size_t routes_evaluated = 0;
-    for(unsigned ci = 1; ci < _N; ci++)
+    size_t routesEvaluated = 0;
+
+    for(size_t ci = 0; ci < data->size; ci++)
     {
-        if(!visited[ci]){
+        if(!visited[ci])
+        {
             route[position] = ci;
             visited[ci] = true;
 
-            routes_evaluated += dgenerate_permutations(
-                distance,
+            routesEvaluated += generatePermutations(
+                data,
                 position + 1,
                 route,
                 visited,
-                best_cost,
-                best_route,
-                _N
+                bestCost,
+                bestRoute
             );
+
             visited[ci] = false;
         }
-
     }
 
-    return routes_evaluated;
+    return routesEvaluated;
 }
 
-void ddestroy(Distance *distance)
+void destroy(CityData *data)
 {
-    if (distance == NULL) {
-        return;
-    }
+    if(data == NULL) return;
 
-    if (distance->coordinates != NULL) {
-        if (distance->city_count > 0) {
-            free(distance->coordinates[0]);
-        }
-        free(distance->coordinates);
-    }
-
-    if (distance->eu_distances != NULL) {
-        if (distance->city_count > 0) {
-            free(distance->eu_distances[0]);
-        }
-        free(distance->eu_distances);
-    }
-
-    free(distance);
+    free(data->coordinates);
+    free(data->distances);
+    free(data);
 }
