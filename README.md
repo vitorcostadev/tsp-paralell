@@ -24,6 +24,7 @@ resultados encontrados.
 
 - Clang
 - Python 3, Matplotlib e Pandas para gerar os gráficos.
+- Doxygen (opcional, para gerar a documentação)
 
 O projeto utiliza C11 e pthreads. O Clang é o compilador padrão, mas pode ser
 substituído pela variável de ambiente `CC`.
@@ -62,7 +63,7 @@ opcionais:
 
 ```bash
 ./tsp --N 5
-./tsp --N 5 --threads 2 --seed 10
+./tsp --N 5 --threads 2 --seed 10 --runs 5
 ```
 
 Também é possível utilizar as opções curtas:
@@ -72,12 +73,15 @@ Também é possível utilizar as opções curtas:
 ```
 
 Quando a quantidade de threads não é informada, o programa utiliza `N / 2`.
+O número de threads é limitado a `N - 1`. `--runs` repete o benchmark após
+uma execução de aquecimento e informa média e desvio padrão; seu padrão é 1.
+Use `--verbose` para imprimir coordenadas e a matriz de distâncias.
 As cidades são geradas aleatoriamente em uma área de `100 x 100`. A seed
 permite repetir a mesma geração de cidades.
 
 Ao final da execução, são exibidos:
 
-- A matriz de distâncias.
+- A matriz de distâncias (somente com `--verbose`).
 - A melhor rota.
 - O tempo de cada execução.
 - O speedup e a eficiência.
@@ -147,8 +151,8 @@ python3 scripts/plot.py --route-only --axis-unit km
 
 ```text
 .
-├── headers/       # Declarações das estruturas e funções
-├── include/       # Implementações em C
+├── include/       # Declarações das estruturas e funções
+├── src/           # Implementações em C
 ├── scripts/       # Ferramentas para gerar os gráficos
 ├── tests/         # Testes
 ├── build.sh       # Compilação da aplicação

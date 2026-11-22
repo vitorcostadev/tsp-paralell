@@ -2,7 +2,7 @@
 #include <float.h>
 #include <stdio.h>
 
-#include "../../headers/result.h"
+#include "../../include/result.h"
 
 #define CITY_COUNT 4
 

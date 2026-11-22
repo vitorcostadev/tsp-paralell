@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "../../headers/distance.h"
-#include "../../headers/result.h"
-#include "../../headers/thread.h"
+#include "../../include/distance.h"
+#include "../../include/result.h"
+#include "../../include/thread.h"
 
 #define CITY_COUNT 4
 #define EPSILON 0.0001
@@ -39,8 +39,10 @@ static void test_thread_create(void)
     assert(thread_create(NULL) == NULL);
     assert(thread_create(&data) == &data);
     assert(data.info.bestRoute != NULL);
+    assert(data.info.route != NULL);
+    assert(data.info.visited != NULL);
 
-    free(data.info.bestRoute);
+    td_destroy(&data);
     destroy(city_data);
     printf("[PASS] thread creation\n");
 }
@@ -53,15 +55,22 @@ static void test_thread_search(void)
     data.info.firstCity = 1;
     data.info.finalCity = CITY_COUNT;
     data.info.bestCost = DBL_MAX;
+    TSPParallelResult *shared = tspp_init(CITY_COUNT, 1);
+    assert(shared != NULL);
+    data.shared = shared;
+    data.info.bestRoute = malloc(CITY_COUNT * sizeof(int));
+    data.info.route = malloc(CITY_COUNT * sizeof(int));
+    data.info.visited = calloc(CITY_COUNT, sizeof(bool));
 
     assert(threadTsp(NULL) == NULL);
     assert(threadTsp(&data) == NULL);
     assert(data.completed);
-    assert(data.info.routesEvaluated == 6);
+    assert(data.info.routesEvaluated == 3);
     assert(fabs(data.info.bestCost - 4.0) < EPSILON);
     assert(data.info.bestRoute != NULL);
 
-    free(data.info.bestRoute);
+    td_destroy(&data);
+    tspp_destroy(shared);
     destroy(city_data);
     printf("[PASS] thread TSP search\n");
 }
@@ -74,17 +83,15 @@ static void test_sequential_and_parallel_search(void)
 
     assert(runSequential(NULL, sequential) == 0);
     assert(runSequential(city_data, NULL) == 0);
-    assert(runSequential(city_data, sequential) == 6);
+    assert(runSequential(city_data, sequential) == 3);
     assert(fabs(sequential->bestCost - 4.0) < EPSILON);
 
     assert(runParallel(NULL, parallel) == 0);
     assert(runParallel(city_data, NULL) == 0);
-    assert(runParallel(city_data, parallel) == 6);
+    assert(runParallel(city_data, parallel) == 3);
     assert(fabs(parallel->bestCost - 4.0) < EPSILON);
 
     for (size_t thread = 0; thread < parallel->threadsCount; thread++) {
-        free(parallel->threadsData[thread].info.bestRoute);
-        parallel->threadsData[thread].info.bestRoute = NULL;
     }
     tsps_destroy(sequential);
     tspp_destroy(parallel);

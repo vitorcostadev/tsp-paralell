@@ -15,7 +15,7 @@ if ((${#test_files[@]} == 0)); then
 fi
 
 mapfile -t source_files < <(
-    find "$root_dir/include" -type f -name '*.c' -print | sort
+    find "$root_dir/src" -type f -name '*.c' -print | sort
 )
 
 compiler="${CC:-clang}"
@@ -26,8 +26,8 @@ for index in "${!test_files[@]}"; do
     test_name="${test_file#"$root_dir"/}"
 
     printf 'Building %s\n' "$test_name"
-    "$compiler" -std=c11 -Wall -Wextra -Wpedantic -pthread \
-        -I"$root_dir/headers" \
+    "$compiler" -std=c11 -O3 -Wall -Wextra -Wpedantic -UNDEBUG -pthread \
+        -I"$root_dir/include" \
         "$test_file" "${source_files[@]}" -lm -o "$executable"
 
     printf 'Running %s\n' "$test_name"

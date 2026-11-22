@@ -1,4 +1,4 @@
-#include "../headers/utils.h"
+#include "utils.h"
 
 #include <errno.h>
 #include <math.h>
@@ -59,7 +59,7 @@ void print_matrix(CityData *cityData, unsigned cityCount)
     const unsigned count = valid_city_count(cityData, cityCount);
 
     if (count == 0) {
-        fprintf(stderr, "Cannot print an empty or invalid city dataset.\n");
+        fprintf(stderr, "Cannot print an empty or invalid city data.\n");
         return;
     }
 

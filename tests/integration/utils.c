@@ -6,7 +6,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#include "../../headers/utils.h"
+#include "../../include/utils.h"
 
 #define CITY_COUNT 3
 #define EPSILON 0.000001
@@ -95,7 +95,6 @@ static void test_csv_exports(void)
     assert(remove(route_filename) == 0);
     assert(remove("output/cities.csv") == 0);
     assert(remove("output/distances.csv") == 0);
-    assert(rmdir("output") == 0);
     destroy(data);
     printf("[PASS] CSV exports\n");
 }

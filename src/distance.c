@@ -4,12 +4,8 @@
 #include <math.h>
 #include <string.h>
 
-#include "../headers/distance.h"
+#include "distance.h"
 
-/**
- * Initialize the struct and return the pointer.
- * @return The created pointer or NULL, if the allocation has failed.
- */
 CityData *create(void)
 {
     CityData *city = malloc(sizeof(CityData));
@@ -184,6 +180,10 @@ size_t generatePermutations(
 {
     if(position == (int) data->size)
     {
+        if (data->size > 2 && route[1] > route[data->size - 1]) {
+            return 0;
+        }
+
         double actuallyCost = calculateCost(data, route);
 
         if(actuallyCost < *bestCost)

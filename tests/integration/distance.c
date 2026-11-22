@@ -3,7 +3,7 @@
 #include <assert.h>
 #include <math.h>
 
-#include "../../headers/distance.h"
+#include "../../include/distance.h"
 
 #define EPSILON 0.0001f
 #define TEST_CITIES 10
