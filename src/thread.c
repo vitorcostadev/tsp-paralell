@@ -58,23 +58,18 @@ void *threadTsp(void *arg)
     data->completed = false;
     memset(data->info.bestRoute, 0, city_count * sizeof(*data->info.bestRoute));
 
-    size_t first_city;
-    while ((first_city = atomic_fetch_add(&data->shared->nextCity, 1)) <
-           city_count) {
-        memset(data->info.visited, 0,
-               city_count * sizeof(*data->info.visited));
+    size_t stride = data->shared->threadsCount;
+    for(size_t first_city = 1 + data->workerId; first_city < city_count;
+        first_city += stride) {
+        memset(data->info.visited, 0, city_count * sizeof(*data->info.visited));
         data->info.route[0] = 0;
         data->info.visited[0] = true;
         data->info.route[1] = (int)first_city;
         data->info.visited[first_city] = true;
 
         local_routes += generatePermutations(
-            data->cityData,
-            2,
-            data->info.route,
-            data->info.visited,
-            &local_best_cost,
-            data->info.bestRoute
+            data->cityData, 2, data->info.route, data->info.visited,
+            &local_best_cost, data->info.bestRoute
         );
     }
 
@@ -109,7 +104,6 @@ size_t runParallel(CityData *data, TSPParallelResult *parallel)
     if (data == NULL || parallel == NULL || data->coordinates == NULL ||
         data->distances == NULL || parallel->threadsCount == 0) return 0;
 
-    atomic_store(&parallel->nextCity, 1);
     parallel->bestCost = DBL_MAX;
     size_t created_threads = 0;
     size_t total_routes = 0;

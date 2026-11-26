@@ -2,94 +2,112 @@
 #define RESULT_H
 
 #include <stdbool.h>
-#include <stdatomic.h>
 #include <time.h>
 
 #include "thread.h"
 
-/** @file result.h
- *  @brief Estado, buffers e resultados das buscas sequencial e paralela.
+/**
+ * @file result.h
+ * @brief Estruturas, buffers e ciclo de vida das buscas sequencial e paralela.
  *
- *  As estruturas deste arquivo são proprietárias dos buffers apontados por
- *  elas. Os timestamps são preenchidos pelas funções de execução e medem
- *  somente a busca correspondente.
+ * Gerencia a memória dos resultados e dos vetores auxiliares de cada execução.
+ * Os campos `start` e `end` registram apenas o tempo de processamento da busca,
+ * desconsiderando etapas de alocação e liberação de memória.
  */
 
 /**
- * Estado reutilizável de uma busca sequencial.
+ * @brief Estado e buffers reutilizáveis da busca sequencial.
  *
- * `route` e `visited` são buffers de trabalho, `bestRoute` contém a melhor
- * solução encontrada. Uma nova chamada a `runSequential` reinicializa esses
- * buffers.
+ * Armazena o menor custo (`bestCost`), a melhor rota (`bestRoute`) e os
+ * vetores de trabalho (`route` e `visited`). A estrutura é proprietária dos
+ * buffers alocados e pode ser reutilizada em múltiplas chamadas a
+ * `runSequential`, que reinicializa os dados automaticamente.
  */
 typedef struct sequential_result
 {
+    /** Instantes de início e término da execução sequencial. */
     struct timespec start, end;
 
-    /** Menor custo encontrado na execução atual. */
+    /** Menor custo total encontrado na execução atual. */
     double bestCost;
-    /** Melhor ciclo encontrado, sem repetir a cidade inicial no buffer. */
+    /** Melhor ciclo encontrado (`bestRoute`) e buffer temporário da recursão (`route`), sem repetir a origem. */
     int *bestRoute, *route;
-    /** Marca cidades já presentes em `route`. */
+    /** Vetor de controle que indica quais cidades já foram visitadas na rota atual. */
     bool *visited;
 
 } TSPSequentialResult;
 
 /**
- * Estado compartilhado e resultados de uma busca paralela.
+ * @brief Estado compartilhado e resultados da busca paralela.
  *
- * `threadsData` contém um resultado privado por worker. `nextCity` é a fila
- * atômica de subproblemas: cada execução de `runParallel` a reinicializa para
- * a primeira cidade após a origem. Não deve ser alterada pelo chamador durante
- * a execução.
+ * Centraliza os descritores de threads (`threads`), os buffers privados de cada
+ * worker (`threadsData`) e o resultado global consolidado após a sincronização.
+ * O campo `nextCity` funciona como índice compartilhado dos subproblemas
+ * (primeira cidade após a origem `0`), sendo reinicializado por `runParallel`
+ * e não devendo ser alterado externamente durante a execução.
  */
 typedef struct parallel_result
 {
+    /** Instantes de início e término da execução paralela. */
     struct timespec start, end;
+    /** Vetor de identificadores das threads POSIX criadas. */
     pthread_t *threads;
+    /** Vetor com o estado e os buffers privados de cada worker. */
     ThreadData *threadsData;
 
+    /** Menor custo global encontrado após consolidar todos os workers. */
     double bestCost;
+    /** Melhor ciclo global encontrado (índices de `0` a `N - 1`, sem repetir a origem). */
     int *bestRoute;
+    /** Quantidade efetiva de workers utilizados na execução. */
     size_t threadsCount;
-    _Atomic size_t nextCity;
+    /** Índice compartilhado da próxima cidade inicial a ser distribuída entre os workers. */
+    size_t nextCity;
 
 } TSPParallelResult;
 
 /**
- * Aloca e inicializa um resultado sequencial.
- * @param cityCount Quantidade de cidades, deve ser maior que zero.
- * @return Resultado alocado, ou `NULL` em caso de falha de alocação.
- * @ownership O chamador deve liberar o retorno com `tsps_destroy`.
+ * @brief Aloca e inicializa a estrutura de resultado sequencial.
+ *
+ * @param cityCount Quantidade de cidades do problema (deve ser maior que zero).
+ * @return Ponteiro para a estrutura inicializada, ou `NULL` se `cityCount == 0`
+ *         ou houver falha de alocação.
+ * @note O chamador torna-se proprietário do retorno e deve liberá-lo com `tsps_destroy`.
  */
 TSPSequentialResult *tsps_init(size_t cityCount);
 
 /**
- * Aloca e inicializa um resultado paralelo.
- * @param cityCount Quantidade de cidades, deve ser pelo menos 2.
- * @param threadCount Quantidade solicitada de workers, zero é inválido e
- *                    valores acima de `cityCount - 1` são limitados.
- * @return Resultado alocado, ou `NULL` para argumentos inválidos/falha.
- * @ownership O chamador deve liberar o retorno com `tspp_destroy`.
+ * @brief Aloca e inicializa a estrutura de resultado paralela e seus workers.
+ *
+ * @param cityCount Quantidade de cidades do problema (deve ser pelo menos 2).
+ * @param threadCount Quantidade solicitada de workers (zero é inválido; valores
+ *                    acima de `cityCount - 1` são limitados a esse máximo).
+ * @return Ponteiro para a estrutura inicializada, ou `NULL` para argumentos
+ *         inválidos ou falha de alocação.
+ * @note O chamador torna-se proprietário do retorno e deve liberá-lo com `tspp_destroy`.
  */
 TSPParallelResult *tspp_init(size_t cityCount, size_t threadCount);
 
 /**
- * Libera um resultado sequencial e seus buffers.
- * @param result Resultado a liberar; aceita `NULL`.
+ * @brief Libera a estrutura de resultado sequencial e seus buffers internos.
+ *
+ * @param result Resultado a liberar (aceita `NULL` com segurança).
  */
 void tsps_destroy(TSPSequentialResult *result);
 
 /**
- * Libera um resultado paralelo, workers e buffers privados.
- * @param result Resultado a liberar, todas as threads devem estar finalizadas.
+ * @brief Libera a estrutura de resultado paralela, os workers e seus buffers privados.
+ *
+ * @param result Resultado a liberar (aceita `NULL`; todas as threads devem ter
+ *               sido encerradas antes desta chamada).
  */
 void tspp_destroy(TSPParallelResult *result);
 
 /**
- * Libera os dois tipos de resultado.
- * @param seq Resultado sequencial.
- * @param par Resultado paralelo, deve estar sem workers ativos.
+ * @brief Libera simultaneamente os resultados sequencial e paralelo.
+ *
+ * @param seq Resultado sequencial a liberar (aceita `NULL`).
+ * @param par Resultado paralelo a liberar (aceita `NULL`; não deve haver workers ativos).
  */
 void rdestroy(TSPSequentialResult *seq, TSPParallelResult *par);
 

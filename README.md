@@ -22,8 +22,8 @@ resultados encontrados.
 
 ## Requisitos
 
-- Clang
-- Python 3, Matplotlib e Pandas para gerar os gráficos.
+- Clang.
+- Python, (opcional, consulte os `requirements.txt`).
 - Doxygen (opcional, para gerar a documentação)
 
 O projeto utiliza C11 e pthreads. O Clang é o compilador padrão, mas pode ser
@@ -126,7 +126,7 @@ output/
 Instale as dependências Python:
 
 ```bash
-python3 -m pip install matplotlib pandas
+python3 -m pip install -r requirements.txt
 ```
 
 Para gerar os gráficos das duas rotas:

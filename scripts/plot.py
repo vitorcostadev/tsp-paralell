@@ -3,8 +3,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from adjustText import adjust_text
+from matplotlib.collections import LineCollection
 import matplotlib.pyplot as plt
 import pandas as pd
+import seaborn as sns
 
 
 REQUIRED_COLUMNS = {
@@ -12,6 +15,27 @@ REQUIRED_COLUMNS = {
     "distances": {"city_a", "city_b", "distance"},
     "routes": {"order", "city"},
 }
+
+PALETTE = {
+    "route": "#D55E00",        
+    "node": "#0072B2",        
+    "start_node": "#E69F00",   
+    "bg_edge": "#B8B8B8",
+}
+
+
+def configure_style() -> None:
+    sns.set_theme(context="talk", style="ticks", palette="colorblind")
+    plt.rcParams.update(
+        {
+            "axes.titlesize": 15,
+            "axes.titleweight": "bold",
+            "axes.labelsize": 12,
+            "legend.fontsize": 11,
+            "xtick.labelsize": 10,
+            "ytick.labelsize": 10,
+        }
+    )
 
 
 def read_csv(path: Path, columns: set[str]) -> pd.DataFrame:
@@ -24,6 +48,22 @@ def read_csv(path: Path, columns: set[str]) -> pd.DataFrame:
     return data
 
 
+def build_edge_lookup(
+    valid_cities: set[int], distances: pd.DataFrame
+) -> dict[tuple[int, int], float]:
+    cities_a: list[int] = [int(v) for v in distances["city_a"].tolist()]
+    cities_b: list[int] = [int(v) for v in distances["city_b"].tolist()]
+    edge_dists: list[float] = [float(v) for v in distances["distance"].tolist()]
+
+    if not (set(cities_a) | set(cities_b)).issubset(valid_cities):
+        raise ValueError("distances.csv references an unknown city")
+
+    return {
+        (a, b): dist
+        for a, b, dist in zip(cities_a, cities_b, edge_dists)
+    }
+
+
 def plot_route(
     cities: pd.DataFrame,
     distances: pd.DataFrame,
@@ -31,7 +71,9 @@ def plot_route(
     title: str,
     output_path: Path,
     show_all_distances: bool,
+    show_edge_weights: bool,
     axis_unit: str,
+    export_vector: bool,
 ) -> None:
     route_cities = (
         route.sort_values("order")
@@ -42,85 +84,170 @@ def plot_route(
     if route_cities[["x", "y"]].isna().any().any():
         raise ValueError("A route references an unknown city")
 
-    figure, axis = plt.subplots(figsize=(12, 9))
-    if show_all_distances:
-        for edge in distances.itertuples(index=False):
-            city_a = cities.loc[cities["city"] == edge.city_a]
-            city_b = cities.loc[cities["city"] == edge.city_b]
-            if city_a.empty or city_b.empty:
-                raise ValueError("distances.csv references an unknown city")
-            point_a = city_a.iloc[0]
-            point_b = city_b.iloc[0]
-            axis.plot(
-                [point_a.x, point_b.x],
-                [point_a.y, point_b.y],
-                color="gray",
-                alpha=0.35,
-                linewidth=1,
-                zorder=1,
-            )
-
-    closed_route = pd.concat(
-        [route_cities, route_cities.iloc[[0]]],
-        ignore_index=True,
+    city_ids: list[int] = [int(v) for v in cities["city"].tolist()]
+    city_xs: list[float] = [float(v) for v in cities["x"].tolist()]
+    city_ys: list[float] = [float(v) for v in cities["y"].tolist()]
+    coord_map: dict[int, tuple[float, float]] = dict(
+        zip(city_ids, zip(city_xs, city_ys))
     )
+
+    edge_lookup = build_edge_lookup(set(city_ids), distances)
+    figure, axis = plt.subplots(figsize=(12.8, 7.2))
+
+    if show_all_distances:
+        unique_pairs = {
+            (min(u, v), max(u, v))
+            for (u, v) in edge_lookup
+            if u != v
+        }
+        segments = [
+            [coord_map[u], coord_map[v]]
+            for (u, v) in sorted(unique_pairs)
+        ]
+        collection = LineCollection(
+            segments,
+            colors=PALETTE["bg_edge"],
+            linewidths=0.9,
+            alpha=0.35,
+            zorder=1,
+        )
+        axis.add_collection(collection)
+
+    ordered_cities: list[int] = [int(v) for v in route_cities["city"].tolist()]
+    ordered_x: list[float] = [float(v) for v in route_cities["x"].tolist()]
+    ordered_y: list[float] = [float(v) for v in route_cities["y"].tolist()]
+
+    closed_cities = ordered_cities + [ordered_cities[0]]
+    closed_x = ordered_x + [ordered_x[0]]
+    closed_y = ordered_y + [ordered_y[0]]
+
     axis.plot(
-        closed_route["x"],
-        closed_route["y"],
-        color="red",
+        closed_x,
+        closed_y,
+        color=PALETTE["route"],
         linewidth=2.8,
-        marker="o",
-        markersize=5,
-        label="Optimal route",
+        label="Rota ótima",
         zorder=2,
     )
-    for start, end in zip(
-        closed_route.iloc[:-1].itertuples(),
-        closed_route.iloc[1:].itertuples(),
-    ):
+
+    total_cost = 0.0
+    weight_labels = []
+    for idx in range(len(ordered_cities)):
+        u, v = closed_cities[idx], closed_cities[idx + 1]
+        x1, y1 = closed_x[idx], closed_y[idx]
+        x2, y2 = closed_x[idx + 1], closed_y[idx + 1]
+
+        dist = edge_lookup.get((u, v), edge_lookup.get((v, u)))
+        if dist is None:
+            raise ValueError(f"Missing distance between cities {u} and {v}")
+        total_cost += dist
+
         axis.annotate(
             "",
-            xy=(end.x, end.y),
-            xytext=(start.x, start.y),
+            xy=(x2, y2),
+            xytext=(x1, y1),
             arrowprops={
-                "arrowstyle": "->",
-                "color": "red",
-                "linewidth": 1.5,
-                "shrinkA": 10,
-                "shrinkB": 10,
+                "arrowstyle": "-|>",
+                "color": PALETTE["route"],
+                "linewidth": 1.6,
+                "mutation_scale": 13,
+                "shrinkA": 12,
+                "shrinkB": 12,
             },
-            zorder=5,
+            zorder=4,
         )
 
+        if show_edge_weights:
+            mid_x: float = (x1 + x2) * 0.5
+            mid_y: float = (y1 + y2) * 0.5
+            label = axis.text(
+                mid_x,
+                mid_y,
+                f"{dist:.1f}",
+                fontsize=8.5,
+                color="#222222",
+                ha="center",
+                va="center",
+                bbox={
+                    "boxstyle": "round,pad=0.18",
+                    "facecolor": "white",
+                    "edgecolor": "#DDDDDD",
+                    "linewidth": 0.6,
+                    "alpha": 0.88,
+                },
+                zorder=5,
+            )
+            weight_labels.append(label)
+
+    start_city_id = ordered_cities[0]
+    other_cities = cities[cities["city"] != start_city_id]
+    initial_city = cities[cities["city"] == start_city_id]
+
     axis.scatter(
-        cities["x"], cities["y"], s=100, color="royalblue",
-        edgecolors="black", zorder=3,
+        other_cities["x"],
+        other_cities["y"],
+        s=320,
+        color=PALETTE["node"],
+        edgecolors="white",
+        linewidths=1.5,
+        label="Cidades",
+        zorder=6,
     )
-    initial_city = cities.loc[cities["city"] == route_cities.iloc[0]["city"]]
     axis.scatter(
-        initial_city["x"], initial_city["y"], s=100, color="orange",
-        edgecolors="black", label="Initial city", zorder=4,
+        initial_city["x"],
+        initial_city["y"],
+        s=380,
+        color=PALETTE["start_node"],
+        edgecolors="#111111",
+        linewidths=1.5,
+        label=f"Origem (Cidade {start_city_id})",
+        zorder=7,
     )
-    for city in cities.itertuples(index=False):
-        axis.annotate(
-            f"City {int(city.city)}", (city.x, city.y),
-            xytext=(7, 7), textcoords="offset points", fontsize=9,
+
+    for cid, (cx, cy) in coord_map.items():
+        is_start = cid == start_city_id
+        axis.text(
+            cx,
+            cy,
+            str(cid),
+            color="#111111" if is_start else "white",
+            fontsize=9.5,
+            fontweight="bold",
+            ha="center",
+            va="center",
+            zorder=8,
         )
 
-    unit_label = f" ({axis_unit})" if axis_unit else ""
-    axis.set_title(title)
-    axis.set_xlabel(f"X{unit_label}")
-    axis.set_ylabel(f"Y{unit_label}")
-    axis.grid(True, alpha=0.3)
-    axis.legend()
-    axis.axis("equal")
+    if weight_labels:
+        adjust_text(
+            weight_labels,
+            x=city_xs,
+            y=city_ys,
+            ax=axis,
+        )
+
+    unit_suffix = f" {axis_unit}" if axis_unit else ""
+    axis_unit_label = f" ({axis_unit})" if axis_unit else ""
+    axis.set_title(
+        f"{title} — Custo total: {total_cost:.2f}{unit_suffix}",
+        pad=14,
+    )
+    axis.set_xlabel(f"Coordenada X{axis_unit_label}")
+    axis.set_ylabel(f"Coordenada Y{axis_unit_label}")
+    axis.grid(True, linestyle="--", linewidth=0.6, alpha=0.35)
+    axis.set_aspect("equal", adjustable="datalim")
+    axis.legend(frameon=False, loc="best")
+    sns.despine(ax=axis)
+
     figure.tight_layout()
-    figure.savefig(output_path, dpi=200)
+    figure.savefig(output_path, dpi=300)
+    if export_vector:
+        figure.savefig(output_path.with_suffix(".pdf"))
     plt.close(figure)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate TSP route plots.")
+    parser = argparse.ArgumentParser(description="Generate TSP route plots for slides.")
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -132,30 +259,50 @@ def main() -> None:
         help="Hide all non-route distance edges.",
     )
     parser.add_argument(
+        "--hide-weights",
+        action="store_true",
+        help="Hide distance labels along optimal route edges.",
+    )
+    parser.add_argument(
         "--axis-unit",
         default="",
         help="Unit shown on the coordinate axes, such as km.",
     )
+    parser.add_argument(
+        "--no-pdf",
+        action="store_true",
+        help="Skip vector PDF export and save only 300 DPI PNG files.",
+    )
     args = parser.parse_args()
+
+    configure_style()
     output_dir = args.output_dir
     cities = read_csv(output_dir / "cities.csv", REQUIRED_COLUMNS["cities"])
     distances = read_csv(
         output_dir / "distances.csv", REQUIRED_COLUMNS["distances"]
     )
 
-    for route_name in ("sequential", "parallel"):
+    labels = {
+        "sequential": "Busca Sequencial",
+        "parallel": "Busca Paralela",
+    }
+    show_weights = not args.hide_weights and len(cities) <= 15
+
+    for route_name, label in labels.items():
         route = read_csv(
             output_dir / f"{route_name}_route.csv",
             REQUIRED_COLUMNS["routes"],
         )
         plot_route(
-            cities,
-            distances,
-            route,
-            f"Traveling Salesman Problem (N={len(cities)})",
-            output_dir / f"{route_name}_route.png",
-            not args.route_only,
-            args.axis_unit,
+            cities=cities,
+            distances=distances,
+            route=route,
+            title=f"TSP ({label}, N = {len(cities)})",
+            output_path=output_dir / f"{route_name}_route.png",
+            show_all_distances=not args.route_only,
+            show_edge_weights=show_weights,
+            axis_unit=args.axis_unit,
+            export_vector=not args.no_pdf,
         )
 
 

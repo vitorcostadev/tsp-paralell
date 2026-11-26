@@ -39,14 +39,19 @@ static void test_parallel_initialization(void)
     assert(result->threadsData != NULL);
     assert(result->threadsCount == 2);
 
-    assert(result->threadsData[0].info.firstCity == 1);
-    assert(result->threadsData[0].info.finalCity == 2);
-    assert(result->threadsData[1].info.firstCity == 2);
-    assert(result->threadsData[1].info.finalCity == 4);
-    assert(!result->threadsData[0].completed);
-    assert(!result->threadsData[1].completed);
+    for (size_t i = 0; i < result->threadsCount; i++) {
+        assert(result->threadsData[i].workerId == i);
+        assert(result->threadsData[i].cityData == NULL);
+        assert(result->threadsData[i].shared == result);
+        assert(result->threadsData[i].info.bestCost == DBL_MAX);
+        assert(result->threadsData[i].info.bestRoute != NULL);
+        assert(result->threadsData[i].info.route != NULL);
+        assert(result->threadsData[i].info.visited != NULL);
+        assert(!result->threadsData[i].completed);
+    }
 
     assert(tspp_init(CITY_COUNT, 0) == NULL);
+    assert(tspp_init(1, 2) == NULL);
 
     tspp_destroy(result);
     tspp_destroy(NULL);

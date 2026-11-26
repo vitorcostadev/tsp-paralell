@@ -71,13 +71,9 @@ TSPParallelResult *tspp_init(size_t cityCount, size_t threadCount)
         return NULL;
     }
 
-    atomic_init(&par->nextCity, 1);
     for(size_t i = 0; i < par->threadsCount; i++)
     {
-        par->threadsData[i].info.firstCity =
-            1 + (i * (cityCount > 0 ? cityCount - 1 : 0)) / par->threadsCount;
-        par->threadsData[i].info.finalCity =
-            1 + ((i + 1) * (cityCount > 0 ? cityCount - 1 : 0)) / par->threadsCount;
+        par->threadsData[i].workerId = i;
         par->threadsData[i].cityData = NULL;
         par->threadsData[i].shared = par;
         par->threadsData[i].info.bestCost = DBL_MAX;

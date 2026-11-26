@@ -113,16 +113,26 @@ int main(int argc, char **argv)
     if (thread_count == 0) thread_count = 1;
     if (thread_count > city_count - 1) thread_count = city_count - 1;
 
+    /*
+    Inicializa a seed, aloca e inicializa
+    as estruturas necessárias.
+    */
     srand(seed);
     CityData *data = create();
     TSPSequentialResult *sequential = tsps_init(city_count);
     TSPParallelResult *parallel = tspp_init(city_count, thread_count);
+
     if (data == NULL || sequential == NULL || parallel == NULL) {
         fprintf(stderr, "Failed to allocate TSP data.\n");
         destroy(data);
         tsps_destroy(sequential);
         tspp_destroy(parallel);
         return EXIT_FAILURE;
+
+        /*
+        Em caso de falha na alocação de alguma das estruturas, o programa
+        libera a memória caso alguma das estruturas tenha sido alocada com sucesso.
+        */
     }
 
     if (!generate_random_cities(data, city_count)) {
@@ -130,21 +140,34 @@ int main(int argc, char **argv)
         tsps_destroy(sequential);
         tspp_destroy(parallel);
         return EXIT_FAILURE;
+
+        /*
+        Se a geração das cidades falhar,
+        o programa libera a memória alocada para as 
+        estruturas e encerra a execução.
+        */
     }
 
-    if (verbose) print_matrix(data, city_count);
+    if (verbose) print_matrix(data, city_count); 
 
     double *sequential_times = calloc(runs, sizeof(*sequential_times));
     double *parallel_times = calloc(runs, sizeof(*parallel_times));
+
     if (sequential_times == NULL || parallel_times == NULL) {
         fprintf(stderr, "Failed to allocate benchmark data.\n");
         destroy(data);
         tsps_destroy(sequential);
         tspp_destroy(parallel);
         return EXIT_FAILURE;
+
+        /*
+        Se a alocação de memória para os vetores de tempos falhar,
+        o programa libera a memória alocada para as estruturas e encerra a execução.
+        */
     }
 
-    (void)runSequential(data, sequential);
+    (void)runSequential(data, sequential); 
+
     if (runParallel(data, parallel) == SIZE_MAX) {
         fprintf(stderr, "Parallel warm-up failed.\n");
         free(sequential_times);
@@ -153,15 +176,22 @@ int main(int argc, char **argv)
         tsps_destroy(sequential);
         tspp_destroy(parallel);
         return EXIT_FAILURE;
+
+        /*
+        Verifica se a execução paralela
+        de aquecimento falhou. Se sim, libera a memória alocada
+        para os vetores de tempos e as estruturas, e encerra a execução.
+        */
     }
 
     size_t sequential_routes = 0;
     size_t parallel_routes = 0;
     int valid = 1;
+
     for (unsigned run = 0; run < runs; run++) {
         sequential_routes = runSequential(data, sequential);
         parallel_routes = runParallel(data, parallel);
-        if (parallel_routes == SIZE_MAX) {
+        if (parallel_routes == SIZE_MAX) { // As rotas não podem ser maior que SIZE_MAX
             fprintf(stderr, "Parallel execution failed on run %u.\n", run + 1);
             free(sequential_times);
             free(parallel_times);
@@ -219,7 +249,6 @@ int main(int argc, char **argv)
     free(sequential_times);
     free(parallel_times);
     destroy(data);
-    tsps_destroy(sequential);
-    tspp_destroy(parallel);
+    rdestroy(sequential, parallel);
     return valid ? EXIT_SUCCESS : EXIT_FAILURE;
 }

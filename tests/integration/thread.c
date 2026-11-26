@@ -50,17 +50,21 @@ static void test_thread_create(void)
 static void test_thread_search(void)
 {
     CityData *city_data = create_square();
-    ThreadData data = {0};
-    data.cityData = city_data;
-    data.info.firstCity = 1;
-    data.info.finalCity = CITY_COUNT;
-    data.info.bestCost = DBL_MAX;
+    assert(city_data != NULL);
+
     TSPParallelResult *shared = tspp_init(CITY_COUNT, 1);
     assert(shared != NULL);
+
+    ThreadData data = {0};
+    data.cityData = city_data;
     data.shared = shared;
+    data.workerId = 0;
+    data.info.bestCost = DBL_MAX;
     data.info.bestRoute = malloc(CITY_COUNT * sizeof(int));
     data.info.route = malloc(CITY_COUNT * sizeof(int));
     data.info.visited = calloc(CITY_COUNT, sizeof(bool));
+    assert(data.info.bestRoute != NULL && data.info.route != NULL &&
+           data.info.visited != NULL);
 
     assert(threadTsp(NULL) == NULL);
     assert(threadTsp(&data) == NULL);
