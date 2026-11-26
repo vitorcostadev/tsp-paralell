@@ -105,7 +105,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "N must be at least 2.\n");
         return EXIT_FAILURE;
     }
-    if (runs == 0) {
+    if (runs <= 0) {
         fprintf(stderr, "Runs must be greater than zero.\n");
         return EXIT_FAILURE;
     }

@@ -1,0 +1,336 @@
+==================================================
+## N = 2 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 1
+Parallel routes evaluated: 1
+
+========== Sequential Execution ==========
+Best cost: 72.928176880
+Best route: 0 -> 1 -> 0
+Execution time: 0.000000412 seconds
+
+========== Parallel Execution ==========
+Best cost: 72.928176880
+Best route: 0 -> 1 -> 0
+Execution time: 0.000551017 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000000412 seconds
+Parallel time:   0.000551017 seconds
+Sequential std. deviation: 0.000000020 seconds
+Parallel std. deviation:   0.000275771 seconds
+Speedup: 0.0007
+Efficiency: 0.07%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 3 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 1
+Parallel routes evaluated: 1
+
+========== Sequential Execution ==========
+Best cost: 128.632698059
+Best route: 0 -> 1 -> 2 -> 0
+Execution time: 0.000000316 seconds
+
+========== Parallel Execution ==========
+Best cost: 128.632698059
+Best route: 0 -> 1 -> 2 -> 0
+Execution time: 0.000087315 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000000316 seconds
+Parallel time:   0.000087315 seconds
+Sequential std. deviation: 0.000000080 seconds
+Parallel std. deviation:   0.000015639 seconds
+Speedup: 0.0036
+Efficiency: 0.36%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 4 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 3
+Parallel routes evaluated: 3
+
+========== Sequential Execution ==========
+Best cost: 134.560630798
+Best route: 0 -> 1 -> 3 -> 2 -> 0
+Execution time: 0.000000888 seconds
+
+========== Parallel Execution ==========
+Best cost: 134.560630798
+Best route: 0 -> 1 -> 3 -> 2 -> 0
+Execution time: 0.000950844 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000000888 seconds
+Parallel time:   0.000950844 seconds
+Sequential std. deviation: 0.000000377 seconds
+Parallel std. deviation:   0.000917297 seconds
+Speedup: 0.0009
+Efficiency: 0.05%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 5 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 12
+Parallel routes evaluated: 12
+
+========== Sequential Execution ==========
+Best cost: 165.734216690
+Best route: 0 -> 1 -> 3 -> 4 -> 2 -> 0
+Execution time: 0.000001413 seconds
+
+========== Parallel Execution ==========
+Best cost: 165.734216690
+Best route: 0 -> 1 -> 3 -> 4 -> 2 -> 0
+Execution time: 0.000104011 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000001413 seconds
+Parallel time:   0.000104011 seconds
+Sequential std. deviation: 0.000000454 seconds
+Parallel std. deviation:   0.000014876 seconds
+Speedup: 0.0136
+Efficiency: 0.68%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 6 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 60
+Parallel routes evaluated: 60
+
+========== Sequential Execution ==========
+Best cost: 220.678588867
+Best route: 0 -> 1 -> 5 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.000010891 seconds
+
+========== Parallel Execution ==========
+Best cost: 220.678588867
+Best route: 0 -> 1 -> 5 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.000647811 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000010891 seconds
+Parallel time:   0.000647811 seconds
+Sequential std. deviation: 0.000001653 seconds
+Parallel std. deviation:   0.000394863 seconds
+Speedup: 0.0168
+Efficiency: 0.56%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 7 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 360
+Parallel routes evaluated: 360
+
+========== Sequential Execution ==========
+Best cost: 302.248928070
+Best route: 0 -> 1 -> 5 -> 6 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.000053571 seconds
+
+========== Parallel Execution ==========
+Best cost: 302.248928070
+Best route: 0 -> 1 -> 5 -> 6 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.000132215 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000053571 seconds
+Parallel time:   0.000132215 seconds
+Sequential std. deviation: 0.000026300 seconds
+Parallel std. deviation:   0.000017364 seconds
+Speedup: 0.4052
+Efficiency: 13.51%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 8 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 2520
+Parallel routes evaluated: 2520
+
+========== Sequential Execution ==========
+Best cost: 308.890811920
+Best route: 0 -> 1 -> 5 -> 7 -> 6 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.000378769 seconds
+
+========== Parallel Execution ==========
+Best cost: 308.890811920
+Best route: 0 -> 1 -> 5 -> 7 -> 6 -> 4 -> 2 -> 3 -> 0
+Execution time: 0.001304697 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.000378769 seconds
+Parallel time:   0.001304697 seconds
+Sequential std. deviation: 0.000072024 seconds
+Parallel std. deviation:   0.000785208 seconds
+Speedup: 0.2903
+Efficiency: 7.26%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 9 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 20160
+Parallel routes evaluated: 20160
+
+========== Sequential Execution ==========
+Best cost: 311.315548420
+Best route: 0 -> 3 -> 2 -> 4 -> 6 -> 7 -> 5 -> 1 -> 8 -> 0
+Execution time: 0.002431238 seconds
+
+========== Parallel Execution ==========
+Best cost: 311.315548420
+Best route: 0 -> 3 -> 2 -> 4 -> 6 -> 7 -> 5 -> 1 -> 8 -> 0
+Execution time: 0.003209322 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.002431238 seconds
+Parallel time:   0.003209322 seconds
+Sequential std. deviation: 0.000328644 seconds
+Parallel std. deviation:   0.001595155 seconds
+Speedup: 0.7576
+Efficiency: 18.94%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 10 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 181440
+Parallel routes evaluated: 181440
+
+========== Sequential Execution ==========
+Best cost: 311.435894966
+Best route: 0 -> 3 -> 2 -> 4 -> 6 -> 7 -> 5 -> 1 -> 8 -> 9 -> 0
+Execution time: 0.022371263 seconds
+
+========== Parallel Execution ==========
+Best cost: 311.435894966
+Best route: 0 -> 3 -> 2 -> 4 -> 6 -> 7 -> 5 -> 1 -> 8 -> 9 -> 0
+Execution time: 0.014264507 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.022371263 seconds
+Parallel time:   0.014264507 seconds
+Sequential std. deviation: 0.005017070 seconds
+Parallel std. deviation:   0.007339792 seconds
+Speedup: 1.5683
+Efficiency: 31.37%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 11 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 1814400
+Parallel routes evaluated: 1814400
+
+========== Sequential Execution ==========
+Best cost: 347.887988091
+Best route: 0 -> 3 -> 2 -> 4 -> 7 -> 6 -> 10 -> 5 -> 1 -> 8 -> 9 -> 0
+Execution time: 0.192508797 seconds
+
+========== Parallel Execution ==========
+Best cost: 347.887988091
+Best route: 0 -> 3 -> 2 -> 4 -> 7 -> 6 -> 10 -> 5 -> 1 -> 8 -> 9 -> 0
+Execution time: 0.111118628 seconds
+
+========== COMPARISON ==========
+Sequential time: 0.192508797 seconds
+Parallel time:   0.111118628 seconds
+Sequential std. deviation: 0.008491836 seconds
+Parallel std. deviation:   0.006063775 seconds
+Speedup: 1.7325
+Efficiency: 34.65%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 12 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 19958400
+Parallel routes evaluated: 19958400
+
+========== Sequential Execution ==========
+Best cost: 395.260882378
+Best route: 0 -> 4 -> 9 -> 2 -> 1 -> 3 -> 7 -> 6 -> 5 -> 11 -> 8 -> 10 -> 0
+Execution time: 2.183182542 seconds
+
+========== Parallel Execution ==========
+Best cost: 395.260882378
+Best route: 0 -> 4 -> 9 -> 2 -> 1 -> 3 -> 7 -> 6 -> 5 -> 11 -> 8 -> 10 -> 0
+Execution time: 1.244025856 seconds
+
+========== COMPARISON ==========
+Sequential time: 2.183182542 seconds
+Parallel time:   1.244025856 seconds
+Sequential std. deviation: 0.085829367 seconds
+Parallel std. deviation:   0.236867644 seconds
+Speedup: 1.7549
+Efficiency: 29.25%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
+==================================================
+## N = 13 (runs = 5)
+==================================================
+
+Sequential routes evaluated: 239500800
+Parallel routes evaluated: 239500800
+
+========== Sequential Execution ==========
+Best cost: 289.126627922
+Best route: 0 -> 7 -> 4 -> 5 -> 8 -> 3 -> 2 -> 1 -> 10 -> 9 -> 12 -> 6 -> 11 -> 0
+Execution time: 26.003799377 seconds
+
+========== Parallel Execution ==========
+Best cost: 289.126627922
+Best route: 0 -> 7 -> 4 -> 5 -> 8 -> 3 -> 2 -> 1 -> 10 -> 9 -> 12 -> 6 -> 11 -> 0
+Execution time: 14.855912527 seconds
+
+========== COMPARISON ==========
+Sequential time: 26.003799377 seconds
+Parallel time:   14.855912527 seconds
+Sequential std. deviation: 0.928784046 seconds
+Parallel std. deviation:   1.393598189 seconds
+Speedup: 1.7504
+Efficiency: 29.17%
+
+========== VALIDATION ==========
+Both executions found the same optimal cost.
+
